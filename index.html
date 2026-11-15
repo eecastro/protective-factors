@@ -274,7 +274,7 @@ footer strong { color: var(--ink); }
   <p>It takes about 7 minutes. Part 1 is 15 quick ratings. Part 2 asks four questions taken from national surveys, so you can see how your answers compare with other people your age.</p>
   <div class="privacy" role="note">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-    <p><strong>This page is anonymous.</strong> It never asks for your name. <span class="share-only">When you finish Part 1, your six factor scores and any Part 2 answers are saved automatically to your class’s anonymous results, along with the date. No name, email, time of day, or device details are saved. This is the anonymous data collection you and your parents agreed to for this course. </span>Your individual ratings, and anything you download or print, stay on this device.</p>
+    <p><strong>This page is anonymous.</strong> It never asks for your name. <span class="share-only">When you finish Part 1, your 15 ratings, your six factor scores, and any Part 2 answers are saved automatically to your class’s anonymous results, along with the date. No name, email, time of day, or device details are saved, and your instructor sees only class totals, never one student’s answers. This is the anonymous data collection you and your parents agreed to for this course. </span>Anything you download or print stays on this device.</p>
   </div>
 </header>
 
@@ -349,7 +349,7 @@ footer strong { color: var(--ink); }
      Leave it empty to run the page with no sharing at all.            */
   var SHEET_URL = "https://script.google.com/macros/s/AKfycbw2g5TaLi1SL6bX_3zKAYZ0lyvlFL2LkfVYPN8mmxu1MMxPJvLXaQt1C40GuxkdXDwrmQ/exec";
   var MIN_CLASS_N = 5;   // hide class averages until this many students have taken part
-  var PAGE_VERSION = "2026.1";
+  var PAGE_VERSION = "2026.2";
   /* ================================================ */
 
   var SHARING = /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(SHEET_URL);
@@ -753,6 +753,10 @@ footer strong { color: var(--ink); }
       v: PAGE_VERSION,
       section: SECTION,
       factors: factors,
+      // each statement's rating (1–5), in the same order as FACTORS
+      items: FACTORS.reduce(function (list, f) {
+        return list.concat(f.items.map(function (_, i) { return answers[f.id + "-" + i]; }));
+      }, []),
       peers: {
         close: pa.school === undefined ? null : (pa.school <= 1 ? 1 : 0),
         active: pa.active === undefined ? null : pa.active,

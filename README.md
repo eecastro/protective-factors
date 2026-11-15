@@ -49,6 +49,7 @@ It is a reflection and teaching tool. It is not a clinical screener, a diagnosti
  
 The page never asks for a name or email. The only data saved are:
  
+- the 15 statement ratings (1 to 5), since page version 2026.2
 - the six factor averages
 - the four Part 2 answers
 - the date
@@ -135,7 +136,7 @@ Everything below is in `index.html` unless noted. Search the file for the names 
  
 ### Easy changes (safe to make freely)
  
-- **Statement wording.** In the `FACTORS` list, edit the text in each factor's `items`. Keep three or fewer statements per factor if you want the page length to stay about the same.
+- **Statement wording.** In the `FACTORS` list, edit the text in each factor's `items`, and make the same edit in the `FACTORS` list in `dashboard.html` so the statement table matches. Changing *how many* statements there are also means updating `ITEM_FACTORS` in `Code.gs`.
 - **Factor descriptions and improvement ideas.** Edit `blurb` and `ideas` in the `FACTORS` list.
 - **Introduction, privacy note, and footer text.** These are ordinary HTML near the top and bottom of the file. Rewrite the privacy note so it accurately describes *your* consent process; do not keep the St Ignatius wording unless it is true for your students.
 - **Crisis and support resources.** The footer lists the US 988 Suicide & Crisis Lifeline. Replace it with your school counseling contact and the right crisis line for your country.
@@ -156,7 +157,7 @@ Part 1 is adapted from the ideas in Therapist Aid's "Protective Factors" workshe
  
 ## 5. Using the data
  
-- The **Responses** tab holds one row per student: date, school year, section, six factor averages (1 to 5), and the Part 2 answers.
+- The **Responses** tab holds one row per student: date, school year, section, six factor averages (1 to 5), the Part 2 answers, and (from page version 2026.2) the 15 statement ratings in columns P to AD.
 - The **Trends** tab averages every column by school year and charts the six factors over time. Years with fewer than 5 students are too small to read much into.
 - Class averages describe the group, not any student. Treat changes from year to year as prompts for discussion, not as evidence about a particular cohort; small classes and who chooses to take the self-check both affect the numbers.
 - **Do not try to match rows to students.** The instrument was built so that this isn't possible, and students were told it wouldn't be.
@@ -168,14 +169,19 @@ Part 1 is adapted from the ideas in Therapist Aid's "Protective Factors" workshe
 - a line chart of the six factor averages over time, with a table view
 - a factor detail table: average, change, spread (SD), share below 2.5, share at 4 or higher, and how often each factor was a student's lowest
 - the four Part 2 measures over time against their national figures
+- **statements**: each of the 15 statements' average, spread, and share rating 4–5 or 1–2, with each factor's reliability (Cronbach's alpha) and alpha across all 15
+- **how scores are spread**: a histogram of each factor's averages in half-point bands, plus sleep hours and active days
+- **how the factors relate**: a correlation table across the six factors and the Part 2 answers, with the five strongest relationships in plain words (pairs with fewer than 10 students are left blank)
 - a section-by-section comparison for the chosen term
 - a CSV download of everything shown
+
+Statement results and reliability need the individual statement ratings, which the page saves from version 2026.2 on. Older rows are still used everywhere else.
 
 It receives **class averages only**, never individual rows, and any group (a term, or a section within a term) with fewer than `MIN_N` students is hidden, as on the student page. Semesters are worked out from each response's date: Fall runs from `YEAR_STARTS_MONTH` through December and Spring from January on.
 
 **Set it up (once):**
 
-1. Update `Code.gs` in your Sheet's Apps Script with the version in this repository, and redeploy it as a new version (see "Updating the script later").
+1. Update `Code.gs` in your Sheet's Apps Script with the version in this repository. Run `setup` once more to add the 15 statement columns (P to AD; existing rows are kept), then redeploy it as a new version (see "Updating the script later").
 2. In the Apps Script editor, choose `setDashboardKey` in the function menu and click **Run**. Copy the key it shows.
 3. Open `https://YOUR-USERNAME.github.io/protective-factors/dashboard.html` and paste the key. Tick "Remember the key on this device" only on your own computer.
 

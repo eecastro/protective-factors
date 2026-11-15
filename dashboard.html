@@ -157,6 +157,27 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .suppressed { color: var(--muted); font-style: italic; }
 .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-right: 8px; vertical-align: middle; }
 details.tableview { margin-top: 12px; }
+
+/* statements */
+tr.grp td { background: var(--bg); font-weight: 700; color: var(--ink); white-space: normal; }
+tr.grp td .alpha { font-weight: 400; color: var(--muted); margin-left: 8px; }
+td.stmt { white-space: normal; min-width: 260px; max-width: 460px; }
+/* histograms */
+.hist svg { display: block; width: 100%; height: auto; }
+.hist text { font-family: var(--body); fill: var(--muted); font-size: 11px; }
+.hist .v { fill: var(--ink); font-size: 11px; }
+.hist .base { stroke: var(--line); }
+.hist .mean { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 3 3; }
+/* correlation heat map */
+table.corr { width: auto; }
+table.corr th, table.corr td { padding: 6px 8px; }
+table.corr td.c { text-align: center; font-variant-numeric: tabular-nums; min-width: 54px; border-radius: 6px; border: 2px solid var(--surface); }
+table.corr th.rowh { text-align: right; color: var(--ink); font-size: 0.85rem; }
+table.corr th.colh { writing-mode: vertical-rl; transform: rotate(180deg); text-align: left; vertical-align: bottom; height: 120px; font-size: 0.82rem; color: var(--ink); }
+.scale-key { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--muted); margin-top: 10px; flex-wrap: wrap; }
+.scale-key i { width: 120px; height: 10px; border-radius: 5px; display: inline-block; }
+ul.links { margin: 14px 0 0; padding-left: 1.2em; }
+ul.links li + li { margin-top: 4px; }
 details.tableview summary { cursor: pointer; color: var(--accent); font-size: 0.9rem; }
 
 .notes { color: var(--muted); font-size: 0.88rem; }
@@ -243,6 +264,34 @@ footer { margin-top: 28px; color: var(--muted); font-size: 0.85rem; }
       <div class="table-wrap" id="focus-table"></div>
     </section>
 
+    <section class="card" aria-labelledby="items-h">
+      <div class="card-head">
+        <h2 id="items-h">Statements</h2>
+        <p id="items-sub"></p>
+      </div>
+      <div class="table-wrap" id="items"></div>
+    </section>
+
+    <section class="card" aria-labelledby="dist-h">
+      <div class="card-head">
+        <h2 id="dist-h">How scores are spread</h2>
+        <p id="dist-sub">Share of students in each half-point band of their factor average. Dashed line: class average.</p>
+      </div>
+      <div class="grid multiples" id="dist"></div>
+      <h3 style="margin:22px 0 10px;font-size:1rem">Part 2 answers</h3>
+      <div class="grid multiples" id="dist-p2"></div>
+    </section>
+
+    <section class="card" aria-labelledby="corr-h">
+      <div class="card-head">
+        <h2 id="corr-h">How the factors relate</h2>
+        <p id="corr-sub"></p>
+      </div>
+      <div class="table-wrap" id="corr"></div>
+      <div class="scale-key" id="corr-key"></div>
+      <div id="corr-top"></div>
+    </section>
+
     <section class="card" aria-labelledby="peer-h">
       <div class="card-head">
         <h2 id="peer-h">Part 2: how the class compares nationally</h2>
@@ -267,6 +316,9 @@ footer { margin-top: 28px; color: var(--muted); font-size: 0.85rem; }
         <li>“Lowest factor” counts how many students scored a factor as their lowest of the six. Ties count for each tied factor, so the column can add up to more than 100%.</li>
         <li>Semesters come from the date each response was saved: Fall runs from the start of the school year through December, Spring from January on.</li>
         <li>The Part 1 statements are adapted for classroom use and have no published norms. Only the Part 2 questions have national comparison figures.</li>
+        <li>Statement results and reliability use only responses saved since statement ratings were added (page version 2026.2), so their student count can be lower than the others.</li>
+        <li>Reliability (Cronbach’s alpha) shows how consistently a factor’s statements move together. Around .70 or higher is usually read as acceptable; factors with only two statements tend to come out lower.</li>
+        <li>Correlations run from −1 to 1 and show whether two things tend to rise and fall together across students. They don’t show that one causes the other, and with small groups they jump around a lot.</li>
       </ul>
     </section>
   </div>
@@ -283,14 +335,36 @@ footer { margin-top: 28px; color: var(--muted); font-size: 0.85rem; }
   /* ---------- Settings: keep these the same as index.html ---------- */
   var SHEET_URL = "https://script.google.com/macros/s/AKfycbw2g5TaLi1SL6bX_3zKAYZ0lyvlFL2LkfVYPN8mmxu1MMxPJvLXaQt1C40GuxkdXDwrmQ/exec";
 
+  // Statement wording must match index.html, in the same order
   var FACTORS = [
-    { id: "social",   name: "Social support",   color: "--s1" },
-    { id: "coping",   name: "Coping skills",    color: "--s2" },
-    { id: "health",   name: "Physical health",  color: "--s3" },
-    { id: "purpose",  name: "Sense of purpose", color: "--s4" },
-    { id: "esteem",   name: "Self-esteem",      color: "--s5" },
-    { id: "thinking", name: "Healthy thinking", color: "--s6" }
+    { id: "social",   name: "Social support",   color: "--s1", items: [
+      "I have people I can talk to when something is bothering me.",
+      "If I needed practical help, like a ride or a place to stay, I know who I’d ask.",
+      "I feel cared about by friends, family, or a partner."] },
+    { id: "coping",   name: "Coping skills",    color: "--s2", items: [
+      "When I feel stressed, angry, or sad, I have healthy ways to handle it.",
+      "I usually notice what I’m feeling and how it’s affecting what I do."] },
+    { id: "health",   name: "Physical health",  color: "--s3", items: [
+      "I get regular exercise or physical activity most weeks.",
+      "I eat reasonably balanced meals most days.",
+      "I look after my health basics, like sleep and following a doctor’s advice or prescriptions if I have any."] },
+    { id: "purpose",  name: "Sense of purpose", color: "--s4", items: [
+      "I’m involved in something that feels meaningful to me, like school, work, a team, a cause, or caring for someone.",
+      "I know what I value, and my choices mostly line up with it."] },
+    { id: "esteem",   name: "Self-esteem",      color: "--s5", items: [
+      "I believe I’m a person of worth.",
+      "I can accept my flaws and mistakes without being too hard on myself.",
+      "I believe I can get through difficult things."] },
+    { id: "thinking", name: "Healthy thinking", color: "--s6", items: [
+      "I don’t get stuck replaying my mistakes or problems over and over.",
+      "I can look at my strengths and weaknesses fairly and realistically."] }
   ];
+  // Variables in the correlation table, in the order Code.gs sends them
+  var CORR_LABELS = {
+    social: "Social support", coping: "Coping skills", health: "Physical health", purpose: "Sense of purpose",
+    esteem: "Self-esteem", thinking: "Healthy thinking",
+    close: "Close to people at school", active: "Active days", sleep: "Sleep hours", lonely: "Lonely yesterday"
+  };
   // National figures, matching the PEERS list in index.html
   var PEERS = [
     { key: "close",   name: "Feel close to people at school", label: "felt close to people at school", national: 50, natSource: "CDC YRBS 2023", goodHigh: true },
@@ -417,12 +491,15 @@ footer { margin-top: 28px; color: var(--muted); font-size: 0.85rem; }
     var gs = groups();
     if (!gs.length) {
       $("kpis").innerHTML = '<div class="card">No responses yet. Results appear here once students finish Part 1.</div>';
-      ["trend", "trend-legend", "trend-table", "focus-table", "peers", "sections"].forEach(function (id) { $(id).innerHTML = ""; });
+      ["trend", "trend-legend", "trend-table", "focus-table", "items", "dist", "dist-p2", "corr", "corr-key", "corr-top", "peers", "sections"].forEach(function (id) { $(id).innerHTML = ""; });
       return;
     }
     renderKpis();
     renderTrend();
     renderFocus();
+    renderItems();
+    renderDist();
+    renderCorr();
     renderPeers();
     renderSections();
   }
@@ -626,6 +703,145 @@ footer { margin-top: 28px; color: var(--muted); font-size: 0.85rem; }
       '<th class="num">Change</th><th class="num">Spread (SD)</th><th class="num">Below ' + lc + '</th><th class="num">' + hc + ' or higher</th><th class="num">Lowest factor for</th></tr>' + rows + "</table>";
   }
 
+  /* ---------- Statements (item level) for the focus term ---------- */
+  function termTitle() {
+    var g = groups()[focusIndex()];
+    return g.label + (state.section ? " · " + state.section : "");
+  }
+  function alphaTxt(a) { return a == null ? "–" : (a < 0 ? "−" : "") + Math.abs(a).toFixed(2).replace(/^0/, ""); }
+  function renderItems() {
+    var s = view(groups()[focusIndex()]);
+    $("items-h").textContent = "Statements, " + termTitle();
+    var it = visible(s) ? s.items : null;
+    if (!it || !it.each) {
+      $("items-sub").textContent = "";
+      $("items").innerHTML = '<p class="suppressed">' + (visible(s) && it ? it.n + " responses include statement ratings. " : "") +
+        "Statement results appear once at least " + state.data.minN + " students have taken the self-check since statement ratings were added (page version 2026.2).</p>";
+      return;
+    }
+    $("items-sub").textContent = it.n + " students with statement ratings" + (it.n < s.n ? " (of " + s.n + ")" : "") +
+      ". Reliability across all 15 statements: α = " + alphaTxt(it.alphaAll) + ".";
+    var k = 0, rows = "";
+    FACTORS.forEach(function (f) {
+      rows += '<tr class="grp"><td colspan="6"><i class="dot" style="background:' + cssVar(f.color) + '"></i>' + esc(f.name) +
+        '<span class="alpha">' + (f.items.length > 1 ? "reliability α = " + alphaTxt(it.alpha[f.id]) : "") + " · " + f.items.length + " statements</span></td></tr>";
+      f.items.forEach(function (text) {
+        k++;
+        var x = it.each[k - 1], w = (x.mean - 1) / 4 * 100;
+        rows += '<tr><td class="num">' + k + '</td><td class="stmt">' + esc(text) + "</td>" +
+          '<td><div class="barcell"><div class="bar" aria-hidden="true"><i style="width:' + w.toFixed(1) + "%;background:" + cssVar(f.color) + '"></i></div><b>' + f2(x.mean) + "</b></div></td>" +
+          '<td class="num">' + f2(x.sd) + '</td><td class="num">' + pctTxt(x.agree) + '</td><td class="num">' + pctTxt(x.disagree) + "</td></tr>";
+      });
+    });
+    $("items").innerHTML = '<table><tr><th class="num">#</th><th>Statement</th><th>Average (1–5)</th><th class="num">SD</th>' +
+      '<th class="num">Rated 4–5</th><th class="num">Rated 1–2</th></tr>' + rows + "</table>";
+  }
+
+  /* ---------- Distributions ---------- */
+  // opts: { labels, pct, color, colors (per bar, optional), mean (in bar units, optional), aria }
+  function histChart(box, opts) {
+    box.innerHTML = "";
+    var W = Math.max(220, box.clientWidth || 260), H = 150, m = { t: 16, r: 4, b: 22, l: 4 };
+    var iw = W - m.l - m.r, ih = H - m.t - m.b, n = opts.pct.length;
+    var svg = el("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": opts.aria }, box);
+    var top = Math.max.apply(null, opts.pct.map(function (v) { return v || 0; }).concat([1]));
+    var bw = iw / n, gap = Math.min(4, bw * 0.15);
+    opts.pct.forEach(function (v, i) {
+      v = v || 0;
+      var h = v / top * ih, x = m.l + i * bw + gap / 2, y = m.t + ih - h;
+      el("rect", { x: x, y: y, width: bw - gap, height: Math.max(0, h), rx: 3, fill: (opts.colors && opts.colors[i]) || opts.color }, svg);
+      if (v > 0) { var t = el("text", { "class": "v", x: x + (bw - gap) / 2, y: y - 4, "text-anchor": "middle" }, svg); t.textContent = Math.round(v) + "%"; }
+      if (opts.labels[i] !== "") { var l = el("text", { x: x + (bw - gap) / 2, y: H - 6, "text-anchor": "middle" }, svg); l.textContent = opts.labels[i]; }
+    });
+    el("line", { "class": "base", x1: m.l, x2: W - m.r, y1: m.t + ih, y2: m.t + ih }, svg);
+    if (opts.mean != null) {
+      var mx = m.l + opts.mean * bw;
+      el("line", { "class": "mean", x1: mx, x2: mx, y1: m.t - 6, y2: m.t + ih }, svg);
+    }
+  }
+  function renderDist() {
+    var s = view(groups()[focusIndex()]);
+    $("dist-h").textContent = "How scores are spread, " + termTitle();
+    var box = $("dist"), box2 = $("dist-p2");
+    if (!visible(s) || !s.dist) {
+      box.innerHTML = '<p class="suppressed">' + (visible(s) ? "Update Code.gs to the latest version to see distributions." : "Hidden until at least " + state.data.minN + " students have taken part.") + "</p>";
+      box2.innerHTML = "";
+      return;
+    }
+    var bandLabels = ["1", "", "2", "", "3", "", "4", ""];
+    box.innerHTML = FACTORS.map(function (f) {
+      return '<div class="mini hist"><h3><i class="dot" style="background:' + cssVar(f.color) + '"></i>' + esc(f.name) + '</h3><div id="h-' + f.id + '"></div>' +
+        '<p class="cap">Average ' + f2(s.factors[f.id].mean) + " · SD " + f2(s.factors[f.id].sd) + "</p></div>";
+    }).join("");
+    FACTORS.forEach(function (f) {
+      histChart($("h-" + f.id), {
+        labels: bandLabels, pct: s.dist[f.id].pct, color: cssVar(f.color), mean: (s.factors[f.id].mean - 1) * 2,
+        aria: f.name + ": share of students in each half-point band from 1 to 5. Class average " + f2(s.factors[f.id].mean) + "."
+      });
+    });
+    var muted = cssVar("--grid"), hi = cssVar("--s1");
+    var p2 = [
+      { id: "sleep", d: s.sleepDist, title: "Sleep on a school night (hours)", labels: ["≤4", "5", "6", "7", "8", "9", "10+"], good: function (i) { return i >= 4; }, cap: "Highlighted: 8 hours or more" },
+      { id: "active", d: s.activeDist, title: "Days active 60+ minutes (past 7)", labels: ["0", "1", "2", "3", "4", "5", "6", "7"], good: function (i) { return i >= 5; }, cap: "Highlighted: 5 days or more" }
+    ];
+    box2.innerHTML = p2.map(function (q) {
+      return '<div class="mini hist"><h3>' + esc(q.title) + '</h3><div id="h-' + q.id + '"></div><p class="cap">' +
+        (q.d && q.d.pct ? q.cap + " · " + q.d.n + " answers" : "Not enough answers") + "</p></div>";
+    }).join("");
+    p2.forEach(function (q) {
+      if (!q.d || !q.d.pct) return;
+      histChart($("h-" + q.id), {
+        labels: q.labels, pct: q.d.pct, color: muted, colors: q.labels.map(function (_, i) { return q.good(i) ? hi : cssVar("--ref"); }),
+        aria: q.title + ": share of students giving each answer."
+      });
+    });
+  }
+
+  /* ---------- Correlations ---------- */
+  function strength(r) {
+    var a = Math.abs(r);
+    return a < 0.1 ? "negligible" : a < 0.3 ? "weak" : a < 0.5 ? "moderate" : "strong";
+  }
+  function renderCorr() {
+    var s = view(groups()[focusIndex()]);
+    $("corr-h").textContent = "How the factors relate, " + termTitle();
+    var c = visible(s) ? s.corr : null;
+    if (!c || !c.r) {
+      $("corr-sub").textContent = "";
+      $("corr").innerHTML = '<p class="suppressed">' + (visible(s) ? "Update Code.gs to the latest version to see correlations." : "Hidden until at least " + state.data.minN + " students have taken part.") + "</p>";
+      $("corr-key").innerHTML = ""; $("corr-top").innerHTML = "";
+      return;
+    }
+    var keys = c.keys, K = keys.length, minN = state.data.corrMinN || 10;
+    function idx(a, b) { if (a > b) { var t = a; a = b; b = t; } return a * K - a * (a + 1) / 2 + (b - a - 1); }
+    var pos = cssVar("--s1"), neg = cssVar("--s2"), surf = cssVar("--surface");
+    $("corr-sub").textContent = "Correlation (r) between students’ scores, from −1 to 1. Pairs with fewer than " + minN + " students are left blank.";
+    var head = '<tr><th></th>' + keys.slice(0, K - 1).map(function (k) { return '<th class="colh" scope="col">' + esc(CORR_LABELS[k]) + "</th>"; }).join("") + "</tr>";
+    var body = "";
+    for (var a = 1; a < K; a++) {
+      body += '<tr><th class="rowh" scope="row">' + esc(CORR_LABELS[keys[a]]) + "</th>";
+      for (var b = 0; b < K - 1; b++) {
+        if (b >= a) { body += "<td></td>"; continue; }
+        var r = c.r[idx(a, b)], n = c.n[idx(a, b)];
+        if (r == null) { body += '<td class="c suppressed" title="' + n + ' students">·</td>'; continue; }
+        var t = Math.min(1, Math.abs(r) / 0.8);
+        body += '<td class="c" title="' + esc(CORR_LABELS[keys[a]] + " & " + CORR_LABELS[keys[b]]) + ": r = " + r.toFixed(2) + ", " + n + ' students" style="background:' +
+          mix(surf, r >= 0 ? pos : neg, t) + ";color:" + (t > 0.6 ? "#fff" : "inherit") + '">' + (r < 0 ? "−" : "") + Math.abs(r).toFixed(2).replace(/^0/, "") + "</td>";
+      }
+      body += "</tr>";
+    }
+    $("corr").innerHTML = '<table class="corr">' + head + body + "</table>";
+    $("corr-key").innerHTML = '<span>−.8</span><i style="background:linear-gradient(90deg,' + neg + "," + surf + ')"></i><span>0</span><i style="background:linear-gradient(90deg,' +
+      surf + "," + pos + ')"></i><span>+.8</span><span style="margin-left:8px">Close to people and Lonely are coded 1 = yes.</span>';
+    var pairs = [];
+    for (var i = 0; i < K; i++) for (var j = i + 1; j < K; j++) { var rr = c.r[idx(i, j)]; if (rr != null) pairs.push({ a: keys[i], b: keys[j], r: rr, n: c.n[idx(i, j)] }); }
+    pairs.sort(function (x, y) { return Math.abs(y.r) - Math.abs(x.r); });
+    $("corr-top").innerHTML = pairs.length ? "<h3 style=\"margin-top:18px;font-size:1rem\">Strongest relationships</h3><ul class=\"links\">" + pairs.slice(0, 5).map(function (p) {
+      return "<li><b>" + esc(CORR_LABELS[p.a]) + "</b> and <b>" + esc(CORR_LABELS[p.b]) + "</b>: " + strength(p.r) + " " + (p.r >= 0 ? "positive" : "negative") +
+        " (r = " + (p.r < 0 ? "−" : "") + Math.abs(p.r).toFixed(2).replace(/^0/, "") + ", " + p.n + " students)</li>";
+    }).join("") + "</ul>" : "";
+  }
+
   /* ---------- Part 2 small multiples ---------- */
   function renderPeers() {
     var gs = groups(), vs = gs.map(view), fi = focusIndex();
@@ -695,6 +911,10 @@ footer { margin-top: 28px; color: var(--muted); font-size: 0.85rem; }
     var cols = ["Term", "Section", "Students"];
     FACTORS.forEach(function (f) { cols.push(f.name + " avg", f.name + " SD", f.name + " % below " + state.data.lowCutoff, f.name + " % lowest factor"); });
     PEERS.forEach(function (pq) { cols.push(pq.name + " %"); });
+    cols.push("Students with statement ratings");
+    FACTORS.forEach(function (f) { cols.push(f.name + " reliability (alpha)"); });
+    var k = 0;
+    FACTORS.forEach(function (f) { f.items.forEach(function () { k++; cols.push("Statement " + k + " avg"); }); });
     var lines = [cols];
     gs.forEach(function (g) {
       [{ s: g, name: "All sections" }].concat((g.sections || []).map(function (s) { return { s: s, name: s.section }; })).forEach(function (r) {
@@ -704,6 +924,10 @@ footer { margin-top: 28px; color: var(--muted); font-size: 0.85rem; }
           row.push(x ? x.mean : "", x ? x.sd : "", x ? x.low : "", x ? x.lowest : "");
         });
         PEERS.forEach(function (pq) { var x = s.peers && s.peers[pq.key]; row.push(x && x.pct != null ? x.pct : ""); });
+        var it = visible(s) && s.items ? s.items : null;
+        row.push(it ? it.n : "");
+        FACTORS.forEach(function (f) { row.push(it && it.alpha && it.alpha[f.id] != null ? it.alpha[f.id] : ""); });
+        for (var j = 0; j < 15; j++) row.push(it && it.each ? it.each[j].mean : "");
         lines.push(row);
       });
     });
@@ -736,7 +960,49 @@ footer { margin-top: 28px; color: var(--muted); font-size: 0.85rem; }
       Object.keys(f).forEach(function (id) { f[id].lowest = Math.max(2, (4.2 - f[id].mean) * 25 + rnd() * 6); tot += f[id].lowest; });
       Object.keys(f).forEach(function (id) { f[id].lowest = Math.round(f[id].lowest / tot * 112 * 10) / 10; });
       function pp(c) { return { n: n - Math.floor(rnd() * 2), pct: Math.round(Math.max(3, Math.min(97, c + (rnd() - 0.5) * 10)) * 10) / 10 }; }
-      return { n: n, factors: f, peers: { close: pp(56 - t), active5: pp(48), sleep8: pp(19 + t), lonely: pp(24 + t * 1.5) } };
+      // statement-level results only from Fall 2025 on, as if ratings were added then
+      var items = t < 4 ? { n: 0 } : demoItems(f, n);
+      return { n: n, factors: f, peers: { close: pp(56 - t), active5: pp(48), sleep8: pp(19 + t), lonely: pp(24 + t * 1.5) },
+        dist: demoDist(f), sleepDist: { n: n, pct: demoBins([4, 10, 22, 30, 21, 9, 4]) }, activeDist: { n: n, pct: demoBins([6, 7, 9, 12, 14, 18, 14, 20]) },
+        items: items, corr: demoCorr(n) };
+    }
+    function demoBins(w) {
+      var v = w.map(function (x) { return Math.max(0, x + (rnd() - 0.5) * 6); });
+      var tot = v.reduce(function (a, b) { return a + b; }, 0);
+      return v.map(function (x) { return Math.round(x / tot * 1000) / 10; });
+    }
+    function demoDist(f) {
+      var d = {};
+      Object.keys(f).forEach(function (id) {
+        var m = f[id].mean;
+        d[id] = { n: 0, pct: demoBins([0, 1, 2, 3, 4, 5, 6, 7].map(function (b) { var c = 1.25 + b * 0.5; return 40 * Math.exp(-Math.pow(c - m, 2) / 0.9); })) };
+      });
+      return d;
+    }
+    function demoItems(f, n) {
+      var counts = { social: 3, coping: 2, health: 3, purpose: 2, esteem: 3, thinking: 2 }, each = [], alpha = {};
+      Object.keys(counts).forEach(function (id) {
+        for (var i = 0; i < counts[id]; i++) {
+          var m = Math.max(1, Math.min(5, f[id].mean + (rnd() - 0.5) * 0.6));
+          each.push({ mean: Math.round(m * 100) / 100, sd: Math.round((0.8 + rnd() * 0.4) * 100) / 100,
+            agree: Math.round(Math.min(95, (m - 2.4) * 30) * 10) / 10, disagree: Math.round(Math.max(3, (3.6 - m) * 22) * 10) / 10 });
+        }
+        alpha[id] = Math.round((counts[id] === 2 ? 0.55 + rnd() * 0.15 : 0.68 + rnd() * 0.14) * 100) / 100;
+      });
+      return { n: n - 1, each: each, alpha: alpha, alphaAll: 0.86 };
+    }
+    function demoCorr(n) {
+      // a plausible pattern: support with esteem and loneliness, sleep with health, thinking with coping
+      var keys = ["social", "coping", "health", "purpose", "esteem", "thinking", "close", "active", "sleep", "lonely"];
+      var base = { "social|esteem": 0.42, "social|close": 0.38, "social|lonely": -0.47, "coping|thinking": 0.51, "coping|esteem": 0.36,
+        "health|active": 0.55, "health|sleep": 0.33, "purpose|esteem": 0.44, "esteem|thinking": 0.48, "close|lonely": -0.29, "esteem|lonely": -0.31 };
+      var r = [], ns = [];
+      for (var a = 0; a < keys.length; a++) for (var b = a + 1; b < keys.length; b++) {
+        var v = base[keys[a] + "|" + keys[b]];
+        if (v == null) v = (a < 6 && b < 6 ? 0.22 : 0.05) + (rnd() - 0.5) * 0.2;
+        r.push(Math.round((v + (rnd() - 0.5) * 0.08) * 100) / 100); ns.push(n - (b >= 6 ? Math.floor(rnd() * 3) : 0));
+      }
+      return { keys: keys, r: r, n: ns };
     }
     var terms = [["2023-2", "Fall 2023"], ["2024-1", "Spring 2024"], ["2024-2", "Fall 2024"], ["2025-1", "Spring 2025"], ["2025-2", "Fall 2025"], ["2026-1", "Spring 2026"], ["2026-2", "Fall 2026"]];
     var secNames = ["P1", "P3", "P5"];
@@ -763,7 +1029,7 @@ footer { margin-top: 28px; color: var(--muted); font-size: 0.85rem; }
       var tot = secs.reduce(function (a, s) { return a + s.n; }, 0);
       var g = summary(tot, t, 0); g.key = label; g.label = label; g.sections = secs; return g;
     });
-    return { ok: true, minN: 5, lowCutoff: 2.5, highCutoff: 4, total: semesters.reduce(function (a, g) { return a + g.n; }, 0), semesters: semesters, years: years };
+    return { ok: true, minN: 5, corrMinN: 10, lowCutoff: 2.5, highCutoff: 4, total: semesters.reduce(function (a, g) { return a + g.n; }, 0), semesters: semesters, years: years };
   }
 
   /* ---------- Wiring ---------- */
