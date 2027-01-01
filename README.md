@@ -221,3 +221,9 @@ Thanks to the St Ignatius College Prep psychology students who take part, and to
 ---
  
 *This instrument is for education and self-reflection only. It is not a clinical or diagnostic tool. Students who are struggling should be connected with a school counselor or other qualified professional.*
+
+## License
+
+© Eric E Castro, Psychology Department, St Ignatius College Prep, San Francisco, CA. Licensed under the [Creative Commons Attribution 4.0 International License (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/); the full text is in `LICENSE`.
+
+You may share and adapt this work for any purpose, including in your own classes, as long as you credit Eric E Castro, link to https://github.com/eecastro/protective-factors, and say what you changed. Third-party material included for teaching, such as published scale items, norms and cited research, is not covered by this license and keeps its original terms; see the sources above.
